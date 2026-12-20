@@ -4,21 +4,19 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.SweepGradient
+import androidx.core.graphics.ColorUtils
 import com.music.laya.data.model.Song
 import com.music.laya.ui.replay.Fonts
 import com.music.laya.ui.replay.cacheForSharing
-import com.music.laya.ui.replay.drawArtwork
-import com.music.laya.ui.replay.drawBackdrop
 import com.music.laya.ui.replay.ellipsised
 import com.music.laya.ui.replay.loadBitmap
 import com.music.laya.ui.replay.paletteOf
@@ -30,172 +28,122 @@ private const val CARD_W = 1080
 private const val CARD_H = 1920
 private const val INSTAGRAM = "com.instagram.android"
 
+// The white card, in 1080 x 1920 pixels.
+private const val PANEL_W = 754f
+private const val PANEL_RADIUS = 58f
+private const val PANEL_PAD = 34f
+private const val COVER_RADIUS = 36f
+private const val TEXT_INSET = 15f
+private const val TITLE_SIZE = 64f
+private const val TITLE_LINE = 76f
+
 /**
- * A song as a 9:16 picture, the shape an Instagram story expects.
+ * A song as a 9:16 picture, the shape an Instagram story expects: a white card, centred on one solid
+ * colour taken from the cover.
  *
- * The cover's own colours fill the whole frame, blurred and darkened. The cover sits in the middle as
- * a rounded square on a glow of its brightest colour, with a vinyl record sliding out from behind it.
- * Below: the title in wide, light type and the artist under it. The Pulse mark is at the top beside
- * the name, and again between two hairlines at the foot.
+ * The card holds the cover, the title in bold, the artist in grey, a hairline, and the Pulse mark.
+ * The background is deliberately flat: a deep, saturated version of the cover's main colour, dark
+ * enough that the white card stands out from it.
  */
 internal suspend fun renderSongCard(context: Context, song: Song): Bitmap = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = song.thumbnailUrl?.let { loadBitmap(context, it) }
-    val accent = glowColour(paletteOf(cover))
-    val w = CARD_W.toFloat()
-    val h = CARD_H.toFloat()
     val bitmap = Bitmap.createBitmap(CARD_W, CARD_H, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    val cx = w / 2f
+    canvas.drawColor(popBackground(paletteOf(cover)))
 
-    // Backdrop: the palette's soft blobs, then the cover itself blurred right down, then a dark veil
-    // that is deepest at the top and foot where the type sits.
-    drawBackdrop(canvas, cover, 0f, h)
-    if (cover != null) {
-        val tiny = Bitmap.createScaledBitmap(cover, 18, 32, true)
-        val soft = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = 150 }
-        canvas.drawBitmap(tiny, null, RectF(-40f, -40f, w + 40f, h + 40f), soft)
-    }
-    canvas.drawRect(0f, 0f, w, h, Paint().apply {
-        shader = LinearGradient(
-            0f, 0f, 0f, h,
-            intArrayOf(0xCC000A14.toInt(), 0x55000A14, 0x33000A14, 0x99000A14.toInt(), 0xE6000A14.toInt()),
-            floatArrayOf(0f, 0.25f, 0.5f, 0.78f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-    })
+    val panelLeft = (CARD_W - PANEL_W) / 2f
+    val inner = PANEL_W - PANEL_PAD * 2
+    val textLeft = panelLeft + PANEL_PAD + TEXT_INSET
+    val textWidth = inner - TEXT_INSET * 2
 
-    // Top: the mark, a hairline, and the name.
-    val nameP = type.body(40f, 0xE6FFFFFF.toInt()).apply { letterSpacing = 0.4f }
-    val nameW = nameP.measureText("Pulse")
-    val markW = 110f
-    val gap = 34f
-    val rowW = markW + gap + 2f + gap + nameW
-    val rowX = cx - rowW / 2f
-    val rowY = 190f
-    canvas.drawPath(heartbeat(rowX + markW / 2f, rowY, markW), thin(5f, Color.WHITE))
-    canvas.drawRect(rowX + markW + gap, rowY - 36f, rowX + markW + gap + 2f, rowY + 36f, Paint().apply { color = 0x66FFFFFF })
-    canvas.drawText("Pulse", rowX + markW + gap + 2f + gap, rowY + 14f, nameP)
+    val title = type.body(TITLE_SIZE, 0xFF0B0B0F.toInt(), bold = true)
+    val titleLines = wrap(song.title, title, textWidth, 2)
+    val artist = type.body(44f, 0xFF6E7178.toInt())
+    val footer = type.body(38f, 0xFF6E7178.toInt(), bold = true)
 
-    // Cover, glow and record.
-    val size = 640f
-    val coverCx = cx - 17f
-    val x = coverCx - size / 2f
-    val y = 540f
-    val coverRect = RectF(x, y, x + size, y + size)
-    val discR = size * 0.42f
-    val discCx = coverCx + size * 0.34f
-    val discCy = y + size * 0.52f
+    // Heights from the top of the card down: padding, cover, then the text block.
+    val coverTop = PANEL_PAD
+    val firstBaseline = coverTop + inner + 84f
+    val artistBaseline = firstBaseline + (titleLines.size - 1) * TITLE_LINE + 62f
+    val dividerY = artistBaseline + 38f
+    val footerY = dividerY + 46f
+    val panelH = footerY + 56f
+    val top = (CARD_H - panelH) / 2f
+    val panel = RectF(panelLeft, top, panelLeft + PANEL_W, top + panelH)
 
-    // Glow: a wide soft one under everything, and a tighter bright one hugging the edges.
-    canvas.drawOval(
-        RectF(coverCx - 520f, y + size - 40f, coverCx + 520f, y + size + 300f),
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                coverCx, y + size + 110f, 520f,
-                intArrayOf(withAlpha(accent, 0x88), withAlpha(accent, 0x00)),
-                null, Shader.TileMode.CLAMP,
-            )
-        },
-    )
+    // Soft shadow, then the card.
     canvas.drawRoundRect(
-        RectF(x - 24f, y - 24f, discCx + discR + 24f, y + size + 24f), 110f, 110f,
+        RectF(panel.left, panel.top + 26f, panel.right, panel.bottom + 26f), PANEL_RADIUS, PANEL_RADIUS,
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = withAlpha(accent, 0xCC)
-            maskFilter = BlurMaskFilter(70f, BlurMaskFilter.Blur.NORMAL)
+            color = 0x55000000
+            maskFilter = BlurMaskFilter(56f, BlurMaskFilter.Blur.NORMAL)
         },
     )
-    drawRecord(canvas, discCx, discCy, discR, accent)
-    // The cover's shadow falls across the record.
-    canvas.drawRoundRect(
-        RectF(x + 6f, y + 18f, x + size + 6f, y + size + 18f), size * 0.1f, size * 0.1f,
+    canvas.drawRoundRect(panel, PANEL_RADIUS, PANEL_RADIUS, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+
+    drawCover(canvas, cover, song.title, panelLeft + PANEL_PAD, top + coverTop, inner)
+
+    titleLines.forEachIndexed { i, line ->
+        canvas.drawText(line, textLeft, top + firstBaseline + i * TITLE_LINE, title)
+    }
+    canvas.drawText(ellipsised(song.artist, artist, textWidth), textLeft, top + artistBaseline, artist)
+    canvas.drawRect(textLeft, top + dividerY - 1f, textLeft + textWidth, top + dividerY + 1f, Paint().apply { color = 0x1F000000 })
+
+    // Footer: the mark and the name.
+    val markW = 60f
+    canvas.drawPath(
+        heartbeat(textLeft + markW / 2f, top + footerY, markW),
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x99000000.toInt()
-            maskFilter = BlurMaskFilter(36f, BlurMaskFilter.Blur.NORMAL)
+            style = Paint.Style.STROKE
+            strokeWidth = 3.6f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = 0xFF6E7178.toInt()
         },
     )
-    drawArtwork(canvas, cover, song.title, x, y, size, false)
-    canvas.drawRoundRect(coverRect, size * 0.1f, size * 0.1f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-        color = 0x55FFFFFF
-    })
-
-    // Title (up to two lines) in wide, light type; the artist quieter beneath.
-    var titleSize = 78f
-    val title = type.body(titleSize, Color.WHITE).apply { textAlign = Paint.Align.CENTER; letterSpacing = 0.14f }
-    var lines = wrap(song.title, title, 920f, 2)
-    while (titleSize > 52f && lines.any { title.measureText(it) > 920f }) {
-        titleSize -= 4f
-        title.textSize = titleSize
-        lines = wrap(song.title, title, 920f, 2)
-    }
-    var baseline = y + size + 210f
-    lines.forEach {
-        canvas.drawText(it, cx, baseline, title)
-        baseline += titleSize * 1.2f
-    }
-    val artist = type.body(42f, 0xB3FFFFFF.toInt()).apply { textAlign = Paint.Align.CENTER; letterSpacing = 0.22f }
-    canvas.drawText(ellipsised(song.artist, artist, 900f), cx, baseline + 18f, artist)
-
-    // Foot: the mark between two hairlines.
-    val footY = 1760f
-    val hair = Paint().apply { color = 0x66FFFFFF }
-    canvas.drawRect(cx - 300f, footY - 1f, cx - 80f, footY + 1f, hair)
-    canvas.drawRect(cx + 80f, footY - 1f, cx + 300f, footY + 1f, hair)
-    canvas.drawPath(heartbeat(cx, footY, 96f), thin(5f, Color.WHITE))
+    canvas.drawText("Pulse", textLeft + markW + 22f, top + footerY + 13f, footer)
     bitmap
 }
 
-/** The brightest, most colourful of [colors]: the one a glow should be made of. */
-private fun glowColour(colors: List<Int>): Int = colors.maxByOrNull {
-    val hsv = FloatArray(3)
-    Color.colorToHSV(it, hsv)
-    hsv[1] * hsv[2]
-} ?: 0xFFFF9A3C.toInt()
-
-private fun withAlpha(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
-
-private fun thin(width: Float, color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    style = Paint.Style.STROKE
-    strokeWidth = width
-    strokeCap = Paint.Cap.ROUND
-    strokeJoin = Paint.Join.ROUND
-    this.color = color
+/**
+ * One flat colour for the backdrop: the most colourful of the cover's colours, deepened so a white
+ * card stands out against it. A grey or black-and-white cover gets a deep charcoal instead.
+ */
+private fun popBackground(colors: List<Int>): Int {
+    val hsl = FloatArray(3)
+    var best = floatArrayOf(0f, 0f, 0.2f)
+    var bestScore = -1f
+    for (c in colors) {
+        ColorUtils.colorToHSL(c, hsl)
+        val score = hsl[1] * (1f - kotlin.math.abs(hsl[2] - 0.5f))
+        if (score > bestScore) {
+            bestScore = score
+            best = hsl.copyOf()
+        }
+    }
+    val neutral = best[1] < 0.15f
+    best[1] = if (neutral) 0.05f else best[1].coerceIn(0.40f, 0.75f)
+    best[2] = if (neutral) 0.14f else 0.22f
+    return ColorUtils.HSLToColor(best)
 }
 
-/** A vinyl record: black, with fine grooves, a soft sheen and a rim of the glow's colour. */
-private fun drawRecord(canvas: Canvas, cx: Float, cy: Float, r: Float, accent: Int) {
-    canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(
-            cx, cy, r,
-            intArrayOf(0xFF1C1C20.toInt(), 0xFF0B0B0E.toInt(), 0xFF000000.toInt()),
-            floatArrayOf(0f, 0.8f, 1f), Shader.TileMode.CLAMP,
-        )
-    })
-    val groove = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.6f
-        color = 0x22FFFFFF
+/** The cover as a rounded square, cropped from the middle; a lettered tile where it never loaded. */
+private fun drawCover(canvas: Canvas, bitmap: Bitmap?, fallback: String, x: Float, y: Float, size: Float) {
+    val bounds = RectF(x, y, x + size, y + size)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    if (bitmap != null) {
+        val scale = size / minOf(bitmap.width, bitmap.height).toFloat()
+        val matrix = Matrix().apply {
+            setScale(scale, scale)
+            postTranslate(x - (bitmap.width * scale - size) / 2f, y - (bitmap.height * scale - size) / 2f)
+        }
+        paint.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
+    } else {
+        val hue = (fallback.hashCode().toFloat() % 360f + 360f) % 360f
+        paint.color = ColorUtils.HSLToColor(floatArrayOf(hue, 0.55f, 0.45f))
     }
-    var rr = r * 0.34f
-    while (rr < r * 0.97f) {
-        canvas.drawCircle(cx, cy, rr, groove)
-        rr += 7f
-    }
-    // Two light wedges across the grooves, as a record catches the light.
-    canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = SweepGradient(
-            cx, cy,
-            intArrayOf(0x00FFFFFF, 0x33FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x26FFFFFF, 0x00FFFFFF),
-            floatArrayOf(0f, 0.08f, 0.2f, 0.5f, 0.58f, 0.7f),
-        )
-    })
-    canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 4f
-        color = withAlpha(accent, 0x99)
-    })
+    canvas.drawRoundRect(bounds, COVER_RADIUS, COVER_RADIUS, paint)
 }
 
 /** The Pulse heartbeat (the launcher icon's line), [width] wide and centred on [cx], [cy]. */
