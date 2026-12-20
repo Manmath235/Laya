@@ -9,6 +9,9 @@ on:
     branches: [spotify-only]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,3 +37,23 @@ jobs:
         with:
           name: pulse-apk
           path: app/build/outputs/apk/prod/spotify/*.apk
+
+      # Only on a manual run: a push builds and uploads the zip, a manual run also publishes
+      # the single APK as the "pulse-latest" release (replacing the previous one).
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir=app/build/outputs/apk/prod/spotify
+          ls -la "$dir"
+          apk=$(ls "$dir"/*arm64-v8a*.apk 2>/dev/null | head -n1)
+          if [ -z "$apk" ]; then apk=$(ls "$dir"/*universal*.apk 2>/dev/null | head -n1); fi
+          if [ -z "$apk" ]; then apk=$(ls "$dir"/*.apk | head -n1); fi
+          cp "$apk" Pulse.apk
+          gh release delete pulse-latest --cleanup-tag --yes || true
+          gh release create pulse-latest Pulse.apk \
+            --target "${{ github.sha }}" \
+            --title "Pulse (latest build)" \
+            --notes "One APK for phones. Built from ${{ github.sha }}. Original file name: $(basename "$apk")" \
+            --latest
