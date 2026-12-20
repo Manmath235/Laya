@@ -907,8 +907,9 @@ private fun LayaApp(
         navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
         JamInviteLink.handled()
     }
-    LaunchedEffect(signedIn, activeJamInviteCode) {
-        if (signedIn && activeJamInviteCode != null) {
+    val partyAccountReady = signedIn || SpotifyAccount.profile.collectAsStateWithLifecycle().value != null
+    LaunchedEffect(partyAccountReady, activeJamInviteCode) {
+        if (partyAccountReady && activeJamInviteCode != null) {
             navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
         }
     }
@@ -3183,7 +3184,8 @@ private fun LayaApp(
                                 WearOsScreen(contentPadding = listPadding)
                             } else if (pageRoute == AppRoute.ListenTogether) {
                                 ListenTogetherScreen(
-                                    signedIn = signedIn,
+                                    // A Spotify login is enough: the party uses its name and photo.
+                                    signedIn = signedIn || (spotifyConnected && spotifyProfile != null),
                                     inviteCode = activeJamInviteCode,
                                     inviteServer = activeJamInviteServer,
                                     onInviteHandled = {

@@ -6,6 +6,7 @@ import android.net.Network
 import android.os.SystemClock
 import com.music.laya.BuildConfig
 import com.music.laya.LayaApplication
+import com.music.laya.data.spotify.SpotifyAccount
 import com.russhwolf.settings.SharedPreferencesSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -22,14 +23,23 @@ fun ListenTogether.init(context: Context) {
             account = {
                 val store = LayaApplication.authStore
                 val session = store.activeSession.takeIf { store.isSignedIn }
-                session?.let { account ->
-                    val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }
-                        ?: account.profiles.firstOrNull()
+                if (session != null) {
+                    val profile = session.profiles.firstOrNull { it.profileId == session.activeProfileId }
+                        ?: session.profiles.firstOrNull()
                     PartyAccount(
-                        idSeed = "${account.accountId}:${profile?.profileId.orEmpty()}",
-                        names = listOf(profile?.name.orEmpty(), account.name, account.email.substringBefore('@')),
+                        idSeed = "${session.accountId}:${profile?.profileId.orEmpty()}",
+                        names = listOf(profile?.name.orEmpty(), session.name, session.email.substringBefore('@')),
                         avatar = profile?.avatar,
                     )
+                } else {
+                    // Spotify only: no Google account, so the party knows this person by their Spotify profile.
+                    SpotifyAccount.profile.value?.let { spotify ->
+                        PartyAccount(
+                            idSeed = "spotify:${spotify.id}",
+                            names = listOf(spotify.displayName),
+                            avatar = spotify.imageUrl,
+                        )
+                    }
                 }
             },
             createClient = { config ->
