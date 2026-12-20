@@ -1,7 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pulse: bold green-to-teal gradient. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="1024"
     android:viewportHeight="1024">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M0,0h1024v1024h-1024z" />
+    <path android:pathData="M0,0h1024v1024h-1024z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="1024"
+                android:endY="1024"
+                android:startColor="#FF3BE38A"
+                android:centerColor="#FF14C29A"
+                android:endColor="#FF0A8FB0" />
+        </aapt:attr>
+    </path>
 </vector>

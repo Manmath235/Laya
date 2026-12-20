@@ -219,15 +219,14 @@ android {
             matchingFallbacks += listOf("release")
         }
         /*
-         * Spotify-only fork build: release speed, signed with the debug key so it
+         * Pulse (Spotify-only fork) build: release speed, signed with the debug key so it
          * installs without the upstream keystore, under its own package so it sits
          * next to (and never replaces) the official Laya. `./gradlew assembleProdSpotify`.
          */
         create("spotify") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
-            applicationIdSuffix = ".spotify"
-            resValue("string", "app_name", "Laya Spotify")
+            applicationIdSuffix = ".pulse"
             matchingFallbacks += listOf("release")
         }
     }
