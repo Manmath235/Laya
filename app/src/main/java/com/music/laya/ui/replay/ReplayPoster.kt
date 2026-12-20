@@ -768,8 +768,9 @@ private const val POSTER_H = 1920
 private const val MARGIN = 72f
 
 /** The mark's drawn size. 219.55×281.52 in the vector, so this keeps its proportions. */
-private const val LOGO_W = 34f
-private const val LOGO_H = 44f
+// The Pulse heartbeat is wider than tall (560 x 392): the old Laya mark here was a tall one.
+internal const val LOGO_W = 70f
+internal const val LOGO_H = 49f
 private const val LOGO_GAP = 20f
 
 /** The width type and artwork are laid out in. */

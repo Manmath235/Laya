@@ -76,6 +76,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -190,6 +191,8 @@ fun SongActionsSheet(
     /** Which cut is playing now, so the row can offer the other one. */
     isAudioVersion: Boolean = false,
     onShare: (() -> Unit)? = null,
+    /** Sends the song as a picture card to Instagram stories. */
+    onShareStory: (() -> Unit)? = null,
     /**
      * Copies what the app logged while starting this track. Null everywhere
      * except the player, where "this track" means something.
@@ -421,6 +424,14 @@ fun SongActionsSheet(
         if (!isOffline) {
             onShare?.let {
                 ActionRow(Icons.Rounded.Share, stringResource(R.string.share), accent = palette.accent, onClick = it)
+            }
+            onShareStory?.let {
+                ActionRow(
+                    androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_instagram),
+                    stringResource(R.string.share_instagram_story),
+                    accent = palette.accent,
+                    onClick = it,
+                )
             }
         }
         // Last, and only from the player: it is about the track playing right

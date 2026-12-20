@@ -4671,13 +4671,23 @@ private fun LayaApp(
                     albumName = heldSong.albumName ?: extra.albumName,
                 )
             } ?: heldSong
+            // Share sends the song as a picture card (the link rides along as text);
+            // the story row goes straight to Instagram. Both are the same card.
             val share: () -> Unit = {
-                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.videoId}")
-                }
-                context.startActivity(Intent.createChooser(sendIntent, song.title))
                 songActions = null
+                scope.launch {
+                    if (!com.music.laya.ui.player.shareSongCard(context, song, toInstagramStory = false)) {
+                        Toast.makeText(context, R.string.couldnt_draw_picture, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            val shareStory: () -> Unit = {
+                songActions = null
+                scope.launch {
+                    if (!com.music.laya.ui.player.shareSongCard(context, song, toInstagramStory = true)) {
+                        Toast.makeText(context, R.string.couldnt_draw_picture, Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
             // Navigating has to take the player down with the sheet, or the
             // page it opens lands behind a still-covering player.
@@ -4878,6 +4888,7 @@ private fun LayaApp(
                 // drops it for a local file via `isOffline`, this catches
                 // the rest.
                 onShare = share.takeIf { song.videoId.isNotBlank() },
+                onShareStory = shareStory.takeIf { song.videoId.isNotBlank() },
                 onCopyLog = if (fromPlayer) {
                     {
                         songActions = null
