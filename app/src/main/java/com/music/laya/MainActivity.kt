@@ -3165,7 +3165,7 @@ private fun LayaApp(
                                     signedIn = signedIn,
                                     account = account,
                                     channelName = selectedChannelName,
-                                    onSignIn = { showSpotifyLogin = true },
+                                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                     onSwitchChannel = {
                                         viewModel.loadChannels()
                                         showAccountSelector = true

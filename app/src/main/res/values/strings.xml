@@ -121,6 +121,9 @@
     <string name="connected">Connected</string>
     <string name="account_integrations">Account &amp; integrations</string>
     <string name="spotify">Spotify</string>
+    <string name="google_sign_in_for_premium">Sign in for YouTube Premium audio</string>
+    <string name="google_sign_in_for_premium_summary">Higher quality audio, if your Google account has YouTube Premium</string>
+    <string name="google_sign_in_for_premium_footer">Optional. Songs still come from your Spotify playlists. After signing in, turn on Premium audio in Settings.</string>
     <string name="spotify_connect_subtitle">Sign in to load your playlists and Liked Songs. This is the only account this app needs.</string>
     <string name="spotify_sign_in">Sign in with Spotify</string>
     <string name="library_connect_spotify">Connect Spotify to see your playlists and Liked Songs here.</string>

@@ -131,6 +131,19 @@ fun AccountAndScrobblingScreen(
             }
         }
 
+        // Spotify stays the main login. Google is only for YouTube Premium audio, so it is offered, not asked for.
+        if (!signedIn) SettingsGroup(
+            header = stringResource(R.string.youtube_music),
+            footer = stringResource(R.string.google_sign_in_for_premium_footer),
+        ) {
+            SettingsRow(
+                icon = Icons.Rounded.GraphicEq,
+                title = stringResource(R.string.google_sign_in_for_premium),
+                subtitle = stringResource(R.string.google_sign_in_for_premium_summary),
+                onClick = onSignIn,
+            )
+        }
+
         SettingsGroup(
             header = stringResource(R.string.spotify),
             footer = stringResource(R.string.spotify_connect_subtitle),
