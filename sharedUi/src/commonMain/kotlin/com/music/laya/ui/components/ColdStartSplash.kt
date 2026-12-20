@@ -39,7 +39,7 @@ enum class SplashLogo {
 /**
  * The cold-start splash, drawn over the app (which composes and loads underneath): the logo, in
  * the look of the app icon set in Settings ([logo]), bobs on black, springs back with a gleam,
- * and the whole thing fades away. Black, as the window is before the first frame, so the platform's own launch screen runs straight into it.
+ * and the whole thing fades away. Teal blue, as the window is before the first frame, so the platform's own launch screen runs straight into it.
  */
 @Composable
 fun ColdStartSplash(logo: SplashLogo = SplashLogo.GRADIENT) {
@@ -72,7 +72,7 @@ fun ColdStartSplash(logo: SplashLogo = SplashLogo.GRADIENT) {
                 compositingStrategy = CompositingStrategy.Offscreen
             }
             .drawWithContent {
-                drawRect(Color.Black)
+                drawRect(SPLASH_BACKGROUND)
                 drawContent()
                 // Melo's launch iris: clear inside a circle growing from the logo, past a soft
                 // edge, until it is past the farthest corner and the app shows whole.
@@ -101,8 +101,9 @@ fun ColdStartSplash(logo: SplashLogo = SplashLogo.GRADIENT) {
             pullFraction = { 0f },
             height = 72.dp,
             color = Color.White,
-            shineColor = if (logo == SplashLogo.CLEAR) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.45f),
-            gradient = if (logo == SplashLogo.GRADIENT) ICON_GRADIENT else null,
+            // A white beat on the teal blue, whichever launcher icon is picked.
+            shineColor = Color.White.copy(alpha = 0.55f),
+            gradient = null,
             // As the iris opens the logo grows a quarter and fades, as Melo's M does.
             modifier = Modifier.graphicsLayer {
                 val p = open.value
@@ -114,8 +115,8 @@ fun ColdStartSplash(logo: SplashLogo = SplashLogo.GRADIENT) {
     }
 }
 
-/** The launcher icon's shiny teal-blue, running bottom-left to top-right. */
-private val ICON_GRADIENT = listOf(Color(0xFF0860DE), Color(0xFF10BAD4), Color(0xFF46F2E1))
+/** The teal blue behind the logo; the system splash (values-v31/themes.xml) is the same flat colour. */
+private val SPLASH_BACKGROUND = Color(0xFF10A9D6)
 
 /** Frames the logo holds still for while the app composes under it. */
 private const val SETTLE_FRAMES = 4
