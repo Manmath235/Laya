@@ -53,7 +53,7 @@ internal suspend fun renderSongCard(context: Context, song: Song): Bitmap = with
     val veil = Paint().apply {
         shader = LinearGradient(
             0f, 0f, 0f, CARD_H.toFloat(),
-            intArrayOf(0x66000000, 0x00000000, 0x00000000, 0x8C000000),
+            intArrayOf(0x66000000, 0x00000000, 0x00000000, 0x8C000000.toInt()),
             floatArrayOf(0f, 0.28f, 0.6f, 1f),
             Shader.TileMode.CLAMP,
         )
