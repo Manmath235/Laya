@@ -713,6 +713,8 @@ private fun LayaApp(
     var showSpotifyLogin by remember { mutableStateOf(false) }
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
+    // A song waiting for its card background to be chosen; true when it is headed for an Instagram story.
+    var cardShare by remember { mutableStateOf<Pair<Song, Boolean>?>(null) }
     var showLyricsOffset by remember { mutableStateOf(false) }
     /**
      * Whether the track menu that is up was opened from the player.
@@ -1391,6 +1393,53 @@ private fun LayaApp(
     }
 
     val scope = rememberCoroutineScope()
+
+    cardShare?.let { (shareSong, toStory) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { cardShare = null },
+            confirmButton = {},
+            title = { Text(stringResource(R.string.card_background)) },
+            text = {
+                androidx.compose.foundation.layout.Row(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                ) {
+                    com.music.laya.ui.player.CARD_BACKGROUNDS.forEach { color ->
+                        androidx.compose.foundation.layout.Box(
+                            Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .then(
+                                    if (color == null) {
+                                        Modifier.background(
+                                            androidx.compose.ui.graphics.Brush.sweepGradient(
+                                                listOf(
+                                                    androidx.compose.ui.graphics.Color.Red,
+                                                    androidx.compose.ui.graphics.Color.Yellow,
+                                                    androidx.compose.ui.graphics.Color.Green,
+                                                    androidx.compose.ui.graphics.Color.Cyan,
+                                                    androidx.compose.ui.graphics.Color.Blue,
+                                                    androidx.compose.ui.graphics.Color.Magenta,
+                                                    androidx.compose.ui.graphics.Color.Red,
+                                                ),
+                                            ),
+                                        )
+                                    } else {
+                                        Modifier.background(androidx.compose.ui.graphics.Color(color))
+                                    },
+                                )
+                                .clickable {
+                                    cardShare = null
+                                    scope.launch {
+                                        val sent = com.music.laya.ui.player.shareSongCard(context, shareSong, toStory, color)
+                                        if (!sent) Toast.makeText(context, R.string.couldnt_draw_picture, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                        )
+                    }
+                }
+            },
+        )
+    }
 
     // Copies tracks to the WebDAV server, leaving the local files alone.
     // A clash suspends the batch on WebDavUploads.conflict until the dialog
@@ -4577,12 +4626,7 @@ private fun LayaApp(
                     viewModel.loadPlaylists()
                     playlistTarget = song
                 },
-                onShareStory = { song ->
-                    scope.launch {
-                        val sent = com.music.laya.ui.player.shareSongCard(context, song, toInstagramStory = true)
-                        if (!sent) Toast.makeText(context, R.string.couldnt_draw_picture, Toast.LENGTH_SHORT).show()
-                    }
-                },
+                onShareStory = { song -> cardShare = song to true },
                 onShare = { song ->
                     context.startActivity(
                         Intent.createChooser(
@@ -4675,19 +4719,11 @@ private fun LayaApp(
             // the story row goes straight to Instagram. Both are the same card.
             val share: () -> Unit = {
                 songActions = null
-                scope.launch {
-                    if (!com.music.laya.ui.player.shareSongCard(context, song, toInstagramStory = false)) {
-                        Toast.makeText(context, R.string.couldnt_draw_picture, Toast.LENGTH_SHORT).show()
-                    }
-                }
+                cardShare = song to false
             }
             val shareStory: () -> Unit = {
                 songActions = null
-                scope.launch {
-                    if (!com.music.laya.ui.player.shareSongCard(context, song, toInstagramStory = true)) {
-                        Toast.makeText(context, R.string.couldnt_draw_picture, Toast.LENGTH_SHORT).show()
-                    }
-                }
+                cardShare = song to true
             }
             // Navigating has to take the player down with the sheet, or the
             // page it opens lands behind a still-covering player.
