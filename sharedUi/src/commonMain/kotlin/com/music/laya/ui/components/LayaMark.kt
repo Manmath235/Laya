@@ -20,6 +20,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
@@ -32,26 +35,26 @@ import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
 
-// ic_logo's two pieces, in its own viewport (219.55 x 281.52, drawn offset by ORIGIN).
+// Pulse's heartbeat line (the same shape as ic_logo), split at its low point into two pieces
+// that bob in turn. Drawn as strokes, in a 560 x 392 viewport.
 private val BigPiece = PathParser().parsePathString(
-    "M 155.07 285.59 L 308.62 159.01 A 33 33 0 0 1 350.60 209.93 L 315.88 238.56 A 19.3 19.3 0 0 0 324.31 272.36 " +
-        "A 33.5 33.5 0 0 1 338.95 331.00 L 278.76 380.61 A 33.5 33.5 0 0 1 236.14 328.91 L 284.75 288.84 " +
-        "A 9.5 9.5 0 0 0 272.67 274.18 L 197.05 336.51 A 33 33 0 0 1 155.07 285.59 Z",
+    "M 308 340 L 374 128 L 408 200 L 530 200",
 ).toPath()
 private val SmallPiece = PathParser().parsePathString(
-    "M 155.92 173.43 L 227.68 114.27 A 33 33 0 0 1 269.66 165.20 L 197.90 224.35 A 33 33 0 0 1 155.92 173.43 Z",
+    "M 30 200 L 166 200 L 220 80 L 308 340",
 ).toPath()
-private const val VIEW_W = 219.55f
-private const val VIEW_H = 281.52f
-private val ORIGIN = Offset(143.06f, 106.74f)
+private const val VIEW_W = 560f
+private const val VIEW_H = 392f
+private val ORIGIN = Offset(0f, 0f)
+private const val STROKE_W = 52f
 
 /** How far (viewport units) a piece rises at the top of its bob, and when pulled all the way. */
-private const val LIFT = 26f
+private const val LIFT = 30f
 private const val BOB_SECONDS = 0.9f
 private const val SHINE_SECONDS = 1.4f
 
 /**
- * Laya's logo, doubling as Home's pull-to-refresh indicator: the small piece lifts and a light
+ * Pulse's logo, doubling as Home's pull-to-refresh indicator: the small piece lifts and a light
  * sweeps across as the feed is pulled, the two pieces rise and fall in turn while the refresh
  * runs, and they spring back to rest with one last gleam. Still under Reduce animation.
  */
@@ -139,13 +142,15 @@ fun LayaMark(
         }) {
             for ((path, rise) in listOf(SmallPiece to small, BigPiece to big)) {
                 translate(top = -rise) {
-                    drawPath(path, fill)
-                    if (shine != null) drawPath(path, shine)
+                    drawPath(path, fill, style = PULSE_STROKE)
+                    if (shine != null) drawPath(path, shine, style = PULSE_STROKE)
                 }
             }
         }
     }
 }
+
+private val PULSE_STROKE = Stroke(width = STROKE_W, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 /** A piece's rise mid-refresh: the two alternate, easing in over the first moment. */
 private fun bob(seconds: Float, phase: Float): Float =
