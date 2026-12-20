@@ -85,8 +85,9 @@ fun AccountAndScrobblingScreen(
         )
 
         // One card: who is signed in, which profile is listening, and the way
-        // out, with the explanation of profiles underneath.
-        SettingsGroup(
+        // out, with the explanation of profiles underneath. Spotify-only build:
+        // shown only to someone already signed in to Google, so they can sign out.
+        if (signedIn) SettingsGroup(
             footer = if (signedIn) stringResource(R.string.account_profiles_help) else null,
             topSpacing = 0.dp,
         ) {

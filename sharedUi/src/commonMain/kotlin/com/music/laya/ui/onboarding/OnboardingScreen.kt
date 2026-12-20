@@ -281,7 +281,7 @@ private fun ColumnScope.ConnectPage(
         primary = true,
         leading = {
             Image(
-                painter = painterResource(Res.drawable.ic_google_g),
+                painter = painterResource(Res.drawable.spotify_logo),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )

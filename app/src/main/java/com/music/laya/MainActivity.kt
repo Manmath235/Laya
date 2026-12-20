@@ -3159,10 +3159,7 @@ private fun LayaApp(
                                     signedIn = signedIn,
                                     account = account,
                                     channelName = selectedChannelName,
-                                    onSignIn = {
-                                        navigator.clear()
-                                        webSession = WebSessionMode.SIGN_IN
-                                    },
+                                    onSignIn = { showSpotifyLogin = true },
                                     onSwitchChannel = {
                                         viewModel.loadChannels()
                                         showAccountSelector = true
@@ -3218,12 +3215,10 @@ private fun LayaApp(
                             } else if (pageRoute == AppRoute.Settings) {
                                 SettingsScreen(
                                     windowWidth = windowWidth,
-                                    signedIn = signedIn,
+                                    // Spotify counts as signed in, so Accounts stops saying "Not signed in".
+                                    signedIn = signedIn || spotifyConnected,
                                     account = account,
-                                    onSignIn = {
-                                        navigator.clear()
-                                        webSession = WebSessionMode.SIGN_IN
-                                    },
+                                    onSignIn = { showSpotifyLogin = true },
                                     onSignOut = { viewModel.signOut() },
                                     onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
                                     onEqualizer = { navigator.push(AppRoute.Equalizer) },
@@ -3490,7 +3485,8 @@ private fun LayaApp(
                                     isPlaying = player.isPlaying,
                                     title = stringResource(R.string.listen_now),
                                     signedIn = signedIn,
-                                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                                    // Spotify-only build: no "sign in to YouTube Music" banner on Home.
+                                    onSignIn = null,
                                     onItemClick = { item, shelfTitle ->
                                         val song = shelfSong(item)
                                         // Hoisted because ShelfItem lives in :shared, and
@@ -3573,7 +3569,8 @@ private fun LayaApp(
                                 TAB_RADIO -> MixesScreen(
                                     title = radioLabel,
                                     state = mixesState,
-                                    signedIn = signedIn,
+                                    // Spotify-only build: only hides the YouTube sign-in banner.
+                                    signedIn = true,
                                     listState = mixesListState,
                                     // A mix opens as the playlist it is, as its card
                                     // does on Home.
@@ -3796,7 +3793,10 @@ private fun LayaApp(
                                             },
                                         )
                                     },
-                                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                                    onSignIn = { showSpotifyLogin = true },
+                                    signInMessage = stringResource(R.string.library_connect_spotify),
+                                    signInActionLabel = stringResource(R.string.spotify_sign_in),
+                                    hideSignInPrompt = spotifyConnected,
                                     onRetry = viewModel::loadLibrary,
                                     refreshing = MainViewModel.Feed.LIBRARY in refreshing,
                                     onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
@@ -5326,12 +5326,13 @@ private fun LayaApp(
             ) { it },
         ) {
             OnboardingScreen(
-                signedIn = signedIn,
+                // Spotify-only build: connecting Spotify is what finishes the welcome.
+                signedIn = signedIn || spotifyConnected,
                 initialName = remember {
                     ListenTogether.nickname().ifBlank { account?.name.orEmpty() }
                 },
                 onNameChosen = ListenTogether::setNickname,
-                onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                onSignIn = { showSpotifyLogin = true },
                 onFinish = AppSettings::setOnboardingComplete,
             )
         }

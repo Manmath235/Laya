@@ -100,6 +100,12 @@ fun LibraryScreen(
     replay: @Composable () -> Unit,
     onSignIn: () -> Unit,
     onRetry: () -> Unit,
+    /** Replaces the Google sign-in message under Playlists while signed out; null keeps it. */
+    signInMessage: String? = null,
+    /** Replaces the "Sign in" button label on that message; null keeps it. */
+    signInActionLabel: String? = null,
+    /** Drops that message altogether (the Spotify-only build, once Spotify is connected). */
+    hideSignInPrompt: Boolean = false,
     refreshing: Boolean,
     onRefresh: () -> Unit,
     pullState: PullToRefreshState,
@@ -176,10 +182,10 @@ fun LibraryScreen(
                         onShowAll = { onShowAll(emptyPlaylists) },
                     )
                 }
-                item {
+                if (!hideSignInPrompt) item {
                     MessageState(
-                        message = stringResource(Res.string.library_sign_in_description),
-                        actionLabel = stringResource(Res.string.sign_in),
+                        message = signInMessage ?: stringResource(Res.string.library_sign_in_description),
+                        actionLabel = signInActionLabel ?: stringResource(Res.string.sign_in),
                         onAction = onSignIn,
                     )
                 }
