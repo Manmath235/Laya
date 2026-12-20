@@ -1068,6 +1068,11 @@ private fun LayaApp(
     }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
+    // Every song that gets played is written to the history kept on this phone.
+    LaunchedEffect(player.song?.videoId, player.isPlaying) {
+        val playing = player.song
+        if (playing != null && player.isPlaying) com.music.laya.playback.LocalHistory.record(playing)
+    }
     // Whether Spotify's Liked Songs has the playing song: fills the heart when it does (spotifyLikes, above).
     LaunchedEffect(player.song?.videoId, spotifyLikes) {
         if (spotifyLikes) player.song?.takeIf { it.localUri == null }?.let { SpotifyAccount.checkLiked(it) }
@@ -3566,7 +3571,7 @@ private fun LayaApp(
                                         onSelectChip = viewModel::selectHomeChip,
                                         chipShelves = homeChipShelves,
                                         library = (libraryState as? UiState.Success)?.data,
-                                        onHistory = if (signedIn) ({ navigator.push(AppRoute.History); viewModel.loadHistory() }) else null,
+                                        onHistory = { navigator.push(AppRoute.History); viewModel.loadHistory() },
                                     ),
                                 )
                                 TAB_EXPLORE -> selectedMoodGenre?.let { category ->

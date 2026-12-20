@@ -318,7 +318,7 @@ fun SongActionsSheet(
                     onClick = it,
                 )
             }
-            onRemoveFromHistory?.takeIf { signedIn }?.let {
+            onRemoveFromHistory?.let {
                 ActionRow(
                     icon = Icons.Rounded.History,
                     label = stringResource(R.string.remove_from_history),

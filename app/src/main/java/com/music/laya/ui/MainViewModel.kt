@@ -2169,7 +2169,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun loadHistory() {
         if (!_signedIn.value) {
-            _history.value = UiState.Error(text(R.string.history_sign_in_required))
+            // No Google account: the History page is what was played on this phone.
+            val local = com.music.laya.playback.LocalHistory.songs.value
+            _history.value = if (local.isEmpty()) UiState.Error(text(R.string.history_empty)) else UiState.Success(local)
             return
         }
         val identity = listenerKey()
@@ -2193,7 +2195,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * comes back if YouTube refuses; [onDone] says which, for the page's notice.
      */
     fun removeFromHistory(songs: List<Song>, onDone: (Boolean) -> Unit) {
-        if (songs.isEmpty() || !requireSignIn()) return
+        if (songs.isEmpty()) return
+        if (!_signedIn.value) {
+            com.music.laya.playback.LocalHistory.remove(songs.mapTo(HashSet()) { it.videoId })
+            loadHistory()
+            onDone(true)
+            return
+        }
         val before = _history.value
         val ids = songs.mapTo(HashSet()) { it.videoId }
         (before as? UiState.Success)?.let { shown ->

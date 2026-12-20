@@ -199,6 +199,7 @@ class LayaApplication : Application(), SingletonImageLoader.Factory {
         ListenTogether.init(this)
         SearchHistory.init(this)
         LastPlayed.init(this)
+        com.music.laya.playback.LocalHistory.init(this)
         BoundedContextPersistence.init(this)
         com.music.laya.playback.PartyPersonalQueueStash.init(this)
         // Which tracks the listener has reverted to YouTube's own upload. Read
