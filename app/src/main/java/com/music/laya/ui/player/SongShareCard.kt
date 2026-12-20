@@ -19,13 +19,12 @@ import com.music.laya.ui.replay.Fonts
 import com.music.laya.ui.replay.cacheForSharing
 import com.music.laya.ui.replay.ellipsised
 import com.music.laya.ui.replay.loadBitmap
-import com.music.laya.ui.replay.paletteOf
 import com.music.laya.ui.replay.sendIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val CARD_W = 1080
-private const val CARD_H = 1920
+/** Transparent room round the card, for its shadow. */
+private const val MARGIN = 70f
 private const val INSTAGRAM = "com.instagram.android"
 
 // The white card, in 1080 x 1920 pixels.
@@ -38,21 +37,16 @@ private const val TITLE_SIZE = 64f
 private const val TITLE_LINE = 76f
 
 /**
- * A song as a 9:16 picture, the shape an Instagram story expects: a white card, centred on one solid
- * colour taken from the cover.
+ * A song as a white card on a transparent background: the cover, the title in bold, the artist in grey,
+ * a hairline and the Pulse mark, with a soft shadow.
  *
- * The card holds the cover, the title in bold, the artist in grey, a hairline, and the Pulse mark.
- * The background is deliberately flat: a deep, saturated version of the cover's main colour, dark
- * enough that the white card stands out from it.
+ * There is deliberately no backdrop in the picture, so whoever shares it picks one: in an Instagram
+ * story the background colour is whatever is chosen there.
  */
 internal suspend fun renderSongCard(context: Context, song: Song): Bitmap = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = song.thumbnailUrl?.let { loadBitmap(context, it) }
-    val bitmap = Bitmap.createBitmap(CARD_W, CARD_H, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    canvas.drawColor(popBackground(paletteOf(cover)))
-
-    val panelLeft = (CARD_W - PANEL_W) / 2f
+    val panelLeft = MARGIN
     val inner = PANEL_W - PANEL_PAD * 2
     val textLeft = panelLeft + PANEL_PAD + TEXT_INSET
     val textWidth = inner - TEXT_INSET * 2
@@ -69,15 +63,21 @@ internal suspend fun renderSongCard(context: Context, song: Song): Bitmap = with
     val dividerY = artistBaseline + 38f
     val footerY = dividerY + 46f
     val panelH = footerY + 56f
-    val top = (CARD_H - panelH) / 2f
+    val top = MARGIN
+    val bitmap = Bitmap.createBitmap(
+        Math.ceil((PANEL_W + MARGIN * 2).toDouble()).toInt(),
+        Math.ceil((panelH + MARGIN * 2).toDouble()).toInt(),
+        Bitmap.Config.ARGB_8888,
+    )
+    val canvas = Canvas(bitmap)
     val panel = RectF(panelLeft, top, panelLeft + PANEL_W, top + panelH)
 
     // Soft shadow, then the card.
     canvas.drawRoundRect(
-        RectF(panel.left, panel.top + 26f, panel.right, panel.bottom + 26f), PANEL_RADIUS, PANEL_RADIUS,
+        RectF(panel.left, panel.top + 20f, panel.right, panel.bottom + 20f), PANEL_RADIUS, PANEL_RADIUS,
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0x55000000
-            maskFilter = BlurMaskFilter(56f, BlurMaskFilter.Blur.NORMAL)
+            maskFilter = BlurMaskFilter(40f, BlurMaskFilter.Blur.NORMAL)
         },
     )
     canvas.drawRoundRect(panel, PANEL_RADIUS, PANEL_RADIUS, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
@@ -104,28 +104,6 @@ internal suspend fun renderSongCard(context: Context, song: Song): Bitmap = with
     )
     canvas.drawText("Pulse", textLeft + markW + 22f, top + footerY + 13f, footer)
     bitmap
-}
-
-/**
- * One flat colour for the backdrop: the most colourful of the cover's colours, deepened so a white
- * card stands out against it. A grey or black-and-white cover gets a deep charcoal instead.
- */
-private fun popBackground(colors: List<Int>): Int {
-    val hsl = FloatArray(3)
-    var best = floatArrayOf(0f, 0f, 0.2f)
-    var bestScore = -1f
-    for (c in colors) {
-        ColorUtils.colorToHSL(c, hsl)
-        val score = hsl[1] * (1f - kotlin.math.abs(hsl[2] - 0.5f))
-        if (score > bestScore) {
-            bestScore = score
-            best = hsl.copyOf()
-        }
-    }
-    val neutral = best[1] < 0.15f
-    best[1] = if (neutral) 0.05f else best[1].coerceIn(0.40f, 0.75f)
-    best[2] = if (neutral) 0.14f else 0.22f
-    return ColorUtils.HSLToColor(best)
 }
 
 /** The cover as a rounded square, cropped from the middle; a lettered tile where it never loaded. */
