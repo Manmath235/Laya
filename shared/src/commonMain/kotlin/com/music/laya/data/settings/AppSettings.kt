@@ -843,6 +843,8 @@ object AppSettings {
      * or un-liking it in Laya does the same on Spotify as on YouTube Music. New likes only; nothing is bulk-copied.
      */
     val spotifyLikeSync = MutableStateFlow(false)
+    /** Shows the "Shuffle with suggestions" button on Spotify playlists. On by default. */
+    val spotifySuggestionShuffle = MutableStateFlow(true)
 
     // ── Discord Rich Presence ───────────────────────────────────────────
 
@@ -1137,6 +1139,7 @@ object AppSettings {
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         spotifySpdcToken.value = prefs.getString(KEY_SPOTIFY_SPDC_TOKEN, "").orEmpty()
         spotifyLikeSync.value = prefs.getBoolean(KEY_SPOTIFY_LIKE_SYNC, false)
+        spotifySuggestionShuffle.value = prefs.getBoolean(KEY_SPOTIFY_SUGGESTION_SHUFFLE, true)
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
@@ -1835,6 +1838,11 @@ object AppSettings {
         host.spotifyTokenChanged()
     }
 
+    fun setSpotifySuggestionShuffle(value: Boolean) {
+        spotifySuggestionShuffle.value = value
+        prefs.edit().putBoolean(KEY_SPOTIFY_SUGGESTION_SHUFFLE, value).apply()
+    }
+
     fun setSpotifyLikeSync(value: Boolean) {
         spotifyLikeSync.value = value
         prefs.edit().putBoolean(KEY_SPOTIFY_LIKE_SYNC, value).apply()
@@ -2502,6 +2510,7 @@ object AppSettings {
     private const val KEY_SPOTIFY_SPDC_TOKEN = "spotify_spdc_token"
     private const val KEY_SPOTIFY_PROFILE_CACHE = "spotify_profile_cache"
     private const val KEY_SPOTIFY_LIKE_SYNC = "spotify_like_sync"
+    private const val KEY_SPOTIFY_SUGGESTION_SHUFFLE = "spotify_suggestion_shuffle"
 
     private const val KEY_DISCORD_USERNAME = "discord_username"
     private const val KEY_DISCORD_NAME = "discord_name"

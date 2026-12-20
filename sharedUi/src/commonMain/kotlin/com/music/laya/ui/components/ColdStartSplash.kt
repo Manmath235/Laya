@@ -30,7 +30,7 @@ private var splashShown = false
 
 /** How the app icon set in Settings draws the logo, which the splash follows. */
 enum class SplashLogo {
-    /** The default and the glass icons: the logo in the icon's green-teal gradient. */
+    /** The default and the glass icons: the logo in the icon's shiny teal-blue gradient. */
     GRADIENT,
     /** The "Clear" glass icons: the logo in white. */
     CLEAR,
@@ -114,8 +114,8 @@ fun ColdStartSplash(logo: SplashLogo = SplashLogo.GRADIENT) {
     }
 }
 
-/** The launcher icon's green-to-teal, running bottom-left to top-right. */
-private val ICON_GRADIENT = listOf(Color(0xFF0A8FB0), Color(0xFF14C29A), Color(0xFF3BE38A))
+/** The launcher icon's shiny teal-blue, running bottom-left to top-right. */
+private val ICON_GRADIENT = listOf(Color(0xFF0860DE), Color(0xFF10BAD4), Color(0xFF46F2E1))
 
 /** Frames the logo holds still for while the app composes under it. */
 private const val SETTLE_FRAMES = 4

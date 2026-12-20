@@ -382,6 +382,7 @@ fun DetailScreen(
     // Secondary provider: handwritten signature from the user's own
     // artist-signature API. Drawn only when Apple has no title logo.
     val signatureEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
+    val suggestionShuffleOn by AppSettings.spotifySuggestionShuffle.collectAsStateWithLifecycle()
     val signatureBaseUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
     val signatureUpdates by DetailExtras.host.signatureUpdates.collectAsStateWithLifecycle()
     var signature by remember(page.browseId) { mutableStateOf<ArtistSignature?>(null) }
@@ -570,7 +571,7 @@ fun DetailScreen(
                         onPlay = { onPlay(songs) },
                         onShuffle = { onShuffle(songs) },
                         onSuggestionShuffle = onSuggestionShuffle
-                            ?.takeIf { page.browseId.startsWith(SPOTIFY_PAGE_PREFIX) && songs.isNotEmpty() }
+                            ?.takeIf { page.browseId.startsWith(SPOTIFY_PAGE_PREFIX) && songs.isNotEmpty() && suggestionShuffleOn }
                             ?.let { shuffle -> { shuffle(songs) } },
                         // A folder's credit says where its tracks live, not who made them.
                         onArtistClick = onArtistClick.takeIf { folder == null },

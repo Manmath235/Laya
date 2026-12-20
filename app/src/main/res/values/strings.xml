@@ -1315,6 +1315,8 @@
     <string name="direct_source_stream_in_party">Off while you\'re in a Listen Together party</string>
     <string name="youtube_music">YouTube Music</string>
     <string name="spotify_no_match">%1$d songs had no Spotify match</string>
+    <string name="spotify_suggestion_shuffle">Shuffle with suggestions</string>
+    <string name="spotify_suggestion_shuffle_summary">Shows a sparkle button on Spotify playlists that shuffles in songs you may like</string>
     <string name="spotify_like_sync">Sync likes with Spotify</string>
     <string name="spotify_like_sync_summary">♡ also saves to and removes from Spotify Liked Songs</string>
     <string name="spotify_like_no_match">Liked on YouTube Music only: no Spotify match</string>
