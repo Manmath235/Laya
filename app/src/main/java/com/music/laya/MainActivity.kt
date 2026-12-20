@@ -3391,6 +3391,49 @@ private fun LayaApp(
                                             playDetailSongs(songs, songs.indices.random())
                                         }
                                     },
+                                    onSuggestionShuffle = { songs ->
+                                        if (songs.isNotEmpty() && !refusedByHost()) {
+                                            // The playlist shuffled as usual, then songs the app suggests
+                                            // from a few of its tracks are mixed in, one in every three.
+                                            QueueShuffle.enableForNextQueue()
+                                            playDetailSongs(songs, songs.indices.random())
+                                            scope.launch {
+                                                val found = LinkedHashMap<String, Song>()
+                                                for (seed in songs.shuffled().take(3)) {
+                                                    loadAutoplayTracks(
+                                                        existing = songs + found.values,
+                                                        seedSong = seed,
+                                                        limit = 6,
+                                                    ).getOrNull()?.forEach { found.putIfAbsent(it.videoId, it) }
+                                                }
+                                                val active = controller
+                                                if (found.isEmpty() || active == null) {
+                                                    Toast.makeText(context, R.string.couldnt_load_tracks, Toast.LENGTH_SHORT).show()
+                                                    return@launch
+                                                }
+                                                // The shuffled queue is set a moment after the tap; wait for it.
+                                                var waited = 0
+                                                while (active.mediaItemCount < 2 && waited < 20) {
+                                                    delay(250)
+                                                    waited++
+                                                }
+                                                var position = active.currentMediaItemIndex + 2
+                                                for (suggestion in found.values) {
+                                                    if (position > active.mediaItemCount) break
+                                                    active.addMediaItems(
+                                                        position,
+                                                        listOf(
+                                                            QueueShuffle.withQueueMetadata(
+                                                                suggestion.toMediaItem(),
+                                                                newTier = QueueTier.USER_QUEUE,
+                                                            ),
+                                                        ),
+                                                    )
+                                                    position += 3
+                                                }
+                                            }
+                                        }
+                                    },
                                     onPlay = { songs ->
                                         if (songs.isNotEmpty()) {
                                             QueueShuffle.disableForNextQueue()

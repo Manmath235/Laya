@@ -245,6 +245,7 @@
     <string name="reverb_width_help">Stereo spread of the tail, from mono to full width.</string>
     <string name="reverb_reset">Reset to defaults</string>
     <string name="shuffle">Shuffle</string>
+    <string name="suggestion_shuffle">Shuffle with suggestions</string>
     <string name="download_all">Download all</string>
     <string name="search_this_list">Search this list</string>
     <string name="add_to_library">Add to library</string>

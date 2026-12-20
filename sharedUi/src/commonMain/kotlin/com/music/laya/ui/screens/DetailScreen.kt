@@ -59,7 +59,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
+import com.music.laya.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.music.laya.data.model.LibraryState
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
@@ -282,6 +284,8 @@ fun DetailScreen(
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
     onShuffle: (List<Song>) -> Unit,
+    /** Spotify playlists only: shuffle the playlist and mix in suggested songs. Null hides the button. */
+    onSuggestionShuffle: ((List<Song>) -> Unit)? = null,
     /** The Play button: the list in order, shuffle off — not a tap on its first song, which keeps shuffle (#97). */
     onPlay: (List<Song>) -> Unit,
     onSectionItemClick: (ShelfItem) -> Unit,
@@ -565,6 +569,9 @@ fun DetailScreen(
                         songs = songs,
                         onPlay = { onPlay(songs) },
                         onShuffle = { onShuffle(songs) },
+                        onSuggestionShuffle = onSuggestionShuffle
+                            ?.takeIf { page.browseId.startsWith(SPOTIFY_PAGE_PREFIX) && songs.isNotEmpty() }
+                            ?.let { shuffle -> { shuffle(songs) } },
                         // A folder's credit says where its tracks live, not who made them.
                         onArtistClick = onArtistClick.takeIf { folder == null },
                         onToggleLibrary = onToggleLibrary,
@@ -873,6 +880,7 @@ private fun ReleaseHeader(
     songs: List<Song>,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
+    onSuggestionShuffle: (() -> Unit)? = null,
     onArtistClick: ((String, String) -> Unit)?,
     onToggleLibrary: (() -> Unit)?,
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
@@ -1046,6 +1054,15 @@ private fun ReleaseHeader(
                     haptic = Haptic.Resume,
                     size = RELEASE_SIDE_BUTTON,
                 )
+                onSuggestionShuffle?.let {
+                    CircleIconButton(
+                        icon = Icons.Rounded.AutoAwesome,
+                        contentDescription = stringResource(Res.string.suggestion_shuffle),
+                        onClick = it,
+                        haptic = Haptic.Resume,
+                        size = RELEASE_SIDE_BUTTON,
+                    )
+                }
                 ActionPill(
                     icon = LayaIcons.Play,
                     label = stringResource(Res.string.play),
