@@ -4577,6 +4577,12 @@ private fun LayaApp(
                     viewModel.loadPlaylists()
                     playlistTarget = song
                 },
+                onShareStory = { song ->
+                    scope.launch {
+                        val sent = com.music.laya.ui.player.shareSongCard(context, song, toInstagramStory = true)
+                        if (!sent) Toast.makeText(context, R.string.couldnt_draw_picture, Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onShare = { song ->
                     context.startActivity(
                         Intent.createChooser(

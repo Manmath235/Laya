@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -81,6 +82,7 @@ import com.music.laya.sharedui.resources.more
 import com.music.laya.sharedui.resources.mute
 import com.music.laya.sharedui.resources.play
 import com.music.laya.sharedui.resources.share
+import com.music.laya.sharedui.resources.share_story
 import com.music.laya.sharedui.resources.unmute
 import com.music.laya.ui.components.LocalAppBackdrop
 import com.music.laya.ui.components.backdrop.backdrops.layerBackdrop
@@ -313,6 +315,8 @@ fun PreviewScreen(
     onToggleLike: (Song) -> Unit,
     onAddToPlaylist: (Song) -> Unit,
     onShare: (Song) -> Unit,
+    /** Sends the song as a picture card to Instagram stories. Null hides the button. */
+    onShareStory: ((Song) -> Unit)? = null,
     onMore: (Song) -> Unit,
     onOpenArtist: (browseId: String?, name: String) -> Unit,
     onClose: () -> Unit,
@@ -451,6 +455,7 @@ fun PreviewScreen(
                 },
                 onAddToPlaylist = { PreviewTaste.reacted(song, 3.0); onAddToPlaylist(song) },
                 onShare = { PreviewTaste.reacted(song, 3.0); onShare(song) },
+                onShareStory = onShareStory?.let { story -> { PreviewTaste.reacted(song, 3.0); story(song) } },
                 onMore = { onMore(song) },
                 onOpenArtist = { id, name ->
                     PreviewTaste.reacted(song, 2.0)
@@ -509,6 +514,7 @@ private fun PreviewPage(
     onToggleLike: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onShare: () -> Unit,
+    onShareStory: (() -> Unit)? = null,
     onMore: () -> Unit,
     onOpenArtist: (String?, String) -> Unit,
 ) {
@@ -633,6 +639,7 @@ private fun PreviewPage(
                     )
                     RoundButton(Icons.Rounded.AddCircleOutline, stringResource(Res.string.add_to_playlist), onAddToPlaylist)
                     RoundButton(Icons.Rounded.IosShare, stringResource(Res.string.share), onShare)
+                    onShareStory?.let { RoundButton(Icons.Rounded.AutoStories, stringResource(Res.string.share_story), it) }
                     RoundButton(Icons.Rounded.MoreHoriz, stringResource(Res.string.more), onMore)
                 }
             }
