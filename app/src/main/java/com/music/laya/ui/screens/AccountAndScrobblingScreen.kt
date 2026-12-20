@@ -3,6 +3,17 @@ package com.music.laya.ui.screens
 import androidx.compose.material.icons.rounded.Favorite
 import com.music.laya.auth.clearSpotifyWebSession
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil3.compose.AsyncImage
 import androidx.compose.material3.HorizontalDivider
 import com.music.laya.sharedui.resources.Res
 import com.music.laya.sharedui.resources.spotify_logo
@@ -83,6 +94,14 @@ fun AccountAndScrobblingScreen(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
         )
+
+        if (spotifyConnected.isNotBlank()) {
+            SpotifyProfileHeader(
+                name = spotifyProfile?.displayName,
+                imageUrl = spotifyProfile?.imageUrl,
+                country = spotifyProfile?.country,
+            )
+        }
 
         // One card: who is signed in, which profile is listening, and the way
         // out, with the explanation of profiles underneath. Spotify-only build:
@@ -382,4 +401,55 @@ fun AccountAndScrobblingScreen(
 @Composable
 private fun FullWidthDivider() {
     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+}
+
+/** Who is connected to Spotify: the photo large, the name beneath it, and a green "Connected" pill. */
+@Composable
+private fun SpotifyProfileHeader(name: String?, imageUrl: String?, country: String?) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (imageUrl != null) {
+                AsyncImage(
+                    model = imageUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Icon(
+                    painter = painterResource(Res.drawable.spotify_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(44.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = name ?: stringResource(R.string.spotify),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = listOfNotNull(stringResource(R.string.connected), country).joinToString(" \u00b7 "),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+        )
+    }
 }
